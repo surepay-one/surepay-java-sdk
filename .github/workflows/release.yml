@@ -4,13 +4,15 @@ on:
   push:
     tags: ['v*']
 
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
 jobs:
   publish:
-    name: Publish to GitHub Packages
+    name: Publish to Maven Central
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      packages: write
 
     steps:
       - uses: actions/checkout@v4
@@ -21,15 +23,19 @@ jobs:
           java-version: '17'
           distribution: temurin
           cache: maven
-          server-id: github
+          server-id: central
           server-username: MAVEN_USERNAME
-          server-password: MAVEN_TOKEN
+          server-password: MAVEN_PASSWORD
+
+      - name: Import GPG key
+        run: echo "${{ secrets.MAVEN_GPG_PRIVATE_KEY }}" | gpg --batch --import
 
       - name: Build and test
-        run: mvn -B verify
+        run: mvn -B verify -DskipTests=false
 
-      - name: Publish
+      - name: Publish to Maven Central
         run: mvn -B deploy -DskipTests
         env:
-          MAVEN_USERNAME: ${{ github.actor }}
-          MAVEN_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          MAVEN_USERNAME: ${{ secrets.OSSRH_USERNAME }}
+          MAVEN_PASSWORD: ${{ secrets.OSSRH_TOKEN }}
+          MAVEN_GPG_PASSPHRASE: ${{ secrets.MAVEN_GPG_PASSPHRASE }}
